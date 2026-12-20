@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behind the Earthquakes — The Power of Big Data · ESTK</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="bg"></canvas><div id="grain"></div><div id="vig"></div><div id="bars"></div><div id="prog"></div>
+<nav id="ctl">
+ <button id="b-prev" title="Précédent">↑</button><button id="b-next" title="Suivant">↓</button>
+ <button id="b-fs" title="Plein écran">⛶</button><button id="b-rs" title="Recommencer">⟲</button>
+ <button id="b-snd" title="Son (désactivé par défaut)">🔇</button>
+</nav>
+<ol id="chap"></ol>
+<main id="feed">
+
+<section class="scene welcome" data-t="Accueil" data-m="1 min">
+ <div class="card ivory logo"><img src="assets/logo/logo-estk.jpg" alt="Logo officiel ESTK — Université Cadi Ayyad"></div>
+ <p class="proj rv">PROJET BIG DATA</p>
+ <h1 class="rv">BEHIND THE EARTHQUAKES</h1>
+ <h2 class="sub rv">THE POWER OF BIG DATA</h2>
+ <p class="ttl rv">Analyse des séismes dans le monde <span>2010–2026</span></p>
+ <p class="inst rv">École Supérieure de Technologie de Kelaâ des Sraghna · Module <span class="cfg" data-c="module"></span></p>
+ <div class="team rv"><b>Réalisé par</b><div class="names"></div><div class="extra"></div></div>
+ <button id="start" class="start rv">COMMENCER LE DOCUMENTAIRE</button>
+ <canvas id="wave0" class="seis"></canvas>
+</section>
+
+<section class="scene" data-t="01 · La Terre s'éveille" data-m="">
+ <p class="kick">Chapitre 01</p><h2 class="rv big">La Terre bouge.<br><span class="amber">Chaque secousse devient une donnée.</span></h2>
+ <div class="stats rv"><div><b data-count="451955">0</b><i>séismes analysés</i></div><div><b data-count="17">0</b><i>ans de données USGS</i></div><div><b data-count="2411">0</b><i>séismes M ≥ 6 affichés sur le globe</i></div></div>
+ <canvas id="wave"></canvas>
+ <p class="small">Globe : côtes Natural Earth (domaine public) et coordonnées réelles des séismes M ≥ 6 du CSV. Tracé sismique : illustration, non issue des données.</p>
+</section>
+
+<section class="scene" data-t="02 · Le défi scientifique" data-m="1 min">
+ <p class="kick">Chapitre 02 · Objectifs</p><h2 class="rv big">Que veut-on savoir ?</h2>
+ <div class="grid4 rv"><div class="pan"><em>1</em><h3>Où ?</h3>Quelles régions du monde concentrent le plus de séismes ?</div><div class="pan"><em>2</em><h3>Quand ?</h3>Comment l'activité évolue-t-elle par année et par mois ?</div><div class="pan"><em>3</em><h3>Quelle force ?</h3>Quelle part de séismes faibles, forts ou majeurs ?</div><div class="pan"><em>4</em><h3>Quelle profondeur ?</h3>Existe-t-il un lien entre magnitude et profondeur ?</div></div>
+ <p class="note rv">Les séismes sont l'application. Le sujet du module est la <b>chaîne Big Data</b> qui transforme des enregistrements bruts en information : API USGS → HDFS → Spark → PostgreSQL → Superset.</p>
+</section>
+
+<section class="scene" data-t="03 · La source de données" data-m="1 min 30">
+ <p class="kick">Chapitre 03 · Catalogue USGS (API FDSN)</p><h2 class="rv big">Un catalogue mondial, <span class="amber">téléchargé mois par mois</span></h2>
+ <div class="stats rv"><div><b data-count="455976">0</b><i>lignes brutes</i></div><div><b data-count="22">0</b><i>colonnes</i></div><div><b>84,1 Mo</b><i>fichier CSV</i></div><div><b>2010→2026</b><i>1er janv. 2010 au 31 oct. 2026 · mag ≥ 2,5</i></div></div>
+ <div class="v5 rv">
+  <div class="pan"><h3 class="cy">Volume</h3>455 976 lignes, 84,1 Mo. Volume modéré : le projet démontre l'architecture et les principes, pas une production à l'échelle du pétaoctet.</div>
+  <div class="pan"><h3 class="cy">Variété</h3>22 colonnes dans un CSV (source principale) et 19 types d'événements : séismes, explosions, séismes de glace, éruptions…</div>
+  <div class="pan"><h3 class="cy">Vélocité</h3>Téléchargements mensuels via un script Python, traitement par lots (batch). Pas de temps réel.</div>
+  <div class="pan"><h3 class="cy">Véracité</h3>Doublons vérifiés, filtre sur le type, valeurs manquantes et coordonnées invalides écartées ; noms de régions encore incohérents.</div>
+  <div class="pan"><h3 class="cy">Valeur</h3>Tables agrégées PostgreSQL et dashboard Superset.</div></div>
+ <p class="note rv">Champs clés : time, latitude, longitude, depth (km), mag, magType, place, type, id. Le fichier contient des explosions, séismes de glace et éruptions : il faut nettoyer avant d'analyser.</p>
+</section>
+
+<section class="scene" data-t="03b · Le voyage d'un séisme" data-m="">
+ <p class="kick">Chapitre 03 · Un enregistrement réel du CSV</p><h2 class="rv big">Le voyage d'<span class="amber">un séisme</span></h2>
+ <div class="rec rv" id="rec"></div>
+ <div class="steps rv"><div class="pan"><b>1 · Collecte</b>Ligne CSV obtenue par l'API USGS (script Python).</div><div class="pan"><b>2 · Stockage</b>Le CSV est déposé dans HDFS (/seismes/raw).</div><div class="pan"><b>3 · Transformation</b>Spark : type = earthquake ✓ ; date, annee = 2011, mois = 3 ; region = « Japan » ; categorie_mag = Majeur.</div><div class="pan"><b>4 · Analyse</b>Compté dans seismes_par_annee (2011), seismes_par_region (Japan), seismes_forts.</div></div>
+ <p class="small">Valeurs de l'enregistrement : issues du CSV. Les étapes 2 à 4 : <b>trace illustrative déduite du code du notebook</b>, pas une traçabilité de bout en bout vérifiée.</p>
+</section>
+
+<section class="scene" data-t="04 · L'architecture" data-m="1 min 15">
+ <p class="kick">Chapitre 04 · Pipeline complet</p><h2 class="rv big">Cinq étapes, <span class="cy">un seul flux</span></h2>
+ <div class="flow rv" id="flow"></div>
+ <div class="two rv"><div class="pan"><h3>Environnement Docker (docker-compose.yml)</h3>1 NameNode, 3 DataNodes (apache/hadoop:3), conteneur Jupyter + PySpark, PostgreSQL 16, Superset. Seuls PostgreSQL et Superset ont des volumes persistants : HDFS n'en a pas.</div><div class="pan"><h3>Honnêteté technique</h3>Spark s'exécute avec <code>master("local[*]")</code> : en local, avec tous les threads disponibles. Ce n'est pas un cluster Spark maître/workers vérifié.</div></div>
+ <div class="why rv"><div class="pan"><b class="cy">HDFS</b>Stocker le fichier en blocs répartis, tolérants aux pannes.</div><div class="pan"><b class="cy">Spark SQL</b>Nettoyer et agréger en SQL, en parallèle.</div><div class="pan"><b class="cy">Parquet</b>Format en colonnes compressé, plus rapide à relire que le CSV.</div><div class="pan"><b class="cy">PostgreSQL</b>Superset ne lit pas HDFS : il lui faut une base SQL.</div><div class="pan"><b class="cy">Superset</b>Graphiques et dashboard interactif.</div><div class="pan"><b class="cy">Docker</b>Environnement reproductible, services isolés.</div></div>
+</section>
+
+<section class="scene" data-t="05 · HDFS" data-m="1 min 20">
+ <p class="kick">Chapitre 05 · Stockage distribué</p><h2 class="rv big">HDFS : <span class="amber">blocs, répliques et pannes</span></h2>
+ <div class="hd rv"><div>
+  <div id="nn" class="nn"></div><div id="dn"></div><p id="hs" class="status"></p>
+  <p class="small">Cliquez sur un DataNode pour simuler une panne.</p></div>
+ <div class="pan"><h3>seismes.csv · 84,1 Mo · réplication : 3 copies</h3>
+  <p><b>NameNode</b> : ne stocke pas les données ; il sait quel bloc se trouve sur quel DataNode.</p>
+  <p><b>DataNodes</b> (3) : stockent les blocs.</p>
+  <p><b>Blocs logiques</b> : blocs de 32 Mo, donc 3 blocs (32 + 32 + ~20 Mo).</p>
+  <p><b>Répliques physiques</b> : chaque bloc existe en 3 copies, soit 9 répliques, 3 sur chaque DataNode.</p>
+  <p><b>Tolérance aux pannes</b> : 2 DataNodes sur 3 peuvent tomber sans perte de données.</p>
+  <p class="small">Observé dans l'interface HDFS : environ 101 Mo et 7 blocs par DataNode (CSV et Parquet). Spark lit le CSV en 4 partitions. Architecture telle que décrite dans la présentation du projet.</p></div></div>
+</section>
+
+<section class="scene" data-t="06 · Spark SQL" data-m="2 min">
+ <p class="kick">Chapitre 06 · Nettoyage et transformation</p><h2 class="rv big">De <span class="amber">455 976</span> lignes à <span class="amber">451 955</span></h2>
+ <div class="fun rv"><div><b data-count="455976">0</b><i>lignes lues</i></div><span>− 4 020<small>non sismiques</small></span><div><b data-count="451956">0</b><i>événements « earthquake »</i></div><span>− 1<small>valeur manquante</small></span><div><b data-count="451955">0</b><i>lignes conservées</i></div></div>
+ <div class="two rv"><div class="pan"><h3>Étapes (Spark SQL)</h3><ol class="stp"><li>Doublons sur l'id : aucun trouvé.</li><li>Filtre type = earthquake.</li><li>Valeurs manquantes et coordonnées invalides écartées.</li><li>date, annee, mois extraits de time.</li><li>region : dernier élément de place.</li><li>categorie_mag : Faible, Mineur, Léger, Modéré, Fort, Majeur.</li><li>Sauvegarde en Parquet dans HDFS.</li></ol></div>
+ <div class="pan"><h3>Ce qui a été retiré, et pourquoi</h3><div id="rm"></div>Le seul enregistrement invalide : id us7000tw10 (25/10/2026, mag 4,3), champ <code>place</code> vide.</div></div>
+ <p class="note rv">Qualité des données : pas de doublon d'id ; régions incohérentes (« CA » / « California ») ; jeu de données limité à mag ≥ 2,5 ; 2026 incomplet (jusqu'au 31 oct.). Exécution : <code>local[*]</code>.</p>
+</section>
+
+<section class="scene" data-t="07 · PostgreSQL" data-m="50 s">
+ <p class="kick">Chapitre 07 · Agrégations envoyées par JDBC</p><h2 class="rv big">451 955 lignes → <span class="cy">quelques dizaines</span></h2>
+ <div class="tbls rv" id="tbls"></div>
+ <p class="note rv">Spark écrit chaque résultat dans PostgreSQL par le driver JDBC (org.postgresql 42.7.3). Superset lit ces petites tables, jamais HDFS.</p>
+</section>
+
+<section class="scene" data-t="08 · Superset" data-m="1 min 45">
+ <p class="kick">Chapitre 08 · Dashboard réel</p><h2 class="rv big">Le <span class="cy">dashboard Superset</span></h2>
+ <div class="sup rv"><div class="pan"><ol><li><b>Chiffres clés</b> : total (451 955) et magnitude maximale (9,1).</li><li><b>Courbe annuelle</b> de 2010 à 2026.</li><li><b>Régions</b> : barres des plus actives.</li><li><b>Catégories</b> de magnitude.</li><li><b>Profondeur</b> : nombre et magnitude moyenne par tranche.</li><li><b>Séismes forts</b> : nuage longitude-latitude des magnitudes ≥ 6.</li></ol><a id="open" class="btn" target="_blank" rel="noopener">Ouvrir le dashboard Superset ↗</a><p class="small">Lancer Docker avant. URL modifiable dans config.js.</p></div>
+ <div class="shot"><img id="shot" alt="Capture du dashboard Superset"><div id="shotph">Capture réelle à ajouter :<br><code>assets/screenshots/superset/dashboard.png</code></div></div></div>
+</section>
+
+<section class="scene" data-t="09 · Les découvertes" data-m="1 min 45">
+ <p class="kick">Chapitre 09 · Résultats</p><h2 class="rv big" id="dh">Les découvertes</h2>
+ <div class="seg tabs rv" id="tabs"></div>
+ <div class="rv" id="chart"></div><p class="note" id="ins"></p>
+</section>
+
+<section class="scene" data-t="10 · Difficultés" data-m="1 min">
+ <p class="kick">Chapitre 10 · Défis techniques</p><h2 class="rv big">Quatre difficultés, <span class="coral">quatre leçons</span></h2>
+ <div class="grid4 rv" id="diff"></div>
+</section>
+
+<section class="scene" data-t="11 · Conclusion" data-m="1 min">
+ <p class="kick">Chapitre 11 · Conclusion</p><h2 class="rv big">Une chaîne Big Data <span class="amber">complète</span></h2>
+ <div class="two rv"><div class="pan"><h3>Ce que le projet démontre</h3>De l'API USGS au dashboard. 451 955 séismes sur 17 ans stockés, nettoyés et analysés. Alaska et Indonésie en tête, 93 % sous la magnitude 5, maximum de 9,1 (Tohoku, 2011).</div>
+ <div class="pan"><h3 class="coral">Perspectives (travail futur, non réalisé)</h3>Interroger l'API USGS toutes les 5 minutes et traiter avec Spark Structured Streaming · volumes Docker persistants pour HDFS · normaliser les régions · vraie carte géographique · cluster Spark maître/workers.</div></div>
+ <p class="note rv"><b>Aujourd'hui : batch</b> (téléchargements mensuels, traitement par lots) → <b>demain : streaming</b> (Spark Structured Streaming, non implémenté).</p>
+</section>
+
+<section class="scene end" data-t="Générique" data-m="">
+ <p class="merci rv">MERCI POUR VOTRE ATTENTION</p>
+ <h1 class="rv">BEHIND THE EARTHQUAKES</h1>
+ <h2 class="sub rv">THE POWER OF BIG DATA</h2>
+ <p class="ttl rv">Analyse des séismes dans le monde</p>
+ <p class="inst rv">PROJET BIG DATA — ESTK</p>
+ <div class="team credits rv"><b>Réalisé par</b><div class="names"></div></div>
+ <div class="card ivory logo sm rv"><img src="assets/logo/logo-estk.jpg" alt="Logo officiel ESTK"></div>
+ <canvas id="wave9" class="seis"></canvas>
+</section>
+</main>
+<script src="config.js"></script><script src="data/data.js"></script><script src="script.js"></script>
+</body></html>
